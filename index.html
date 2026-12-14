@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="gelap">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bebek Prioritas</title>
+<meta name="description" content="To-do list berbasis graf berarah asiklik (DAG)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Nunito:wght@400;600;700;800&amp;display=swap">
+<style>
+:root{--latar:#fff7e3;--kartu:#ffffff;--kartu2:#fff0c7;--isian:#fffdf6;--teks:#3b3022;--redup:#7f7360;--garis:#f1e2b8;
+--kuning:#ffd451;--kuning2:#ffc83a;--coklat:#3a2a10;--coklat2:#8a4f0c;--oranye:#ff8a4c;--air:#d6efff;--hijau:#2f9a5e;--hijau2:#e2f6ea;
+--merah:#d9473a;--merah2:#fde4e0;--angka:#c27400;--bayang:0 10px 24px -16px rgba(90,60,10,.45)}
+[data-tema=gelap]{--latar:#131a2e;--kartu:#1e2643;--kartu2:#2b3456;--isian:#1c2440;--teks:#f2f4fb;--redup:#a3abc6;--garis:#2e3961;
+--hijau:#6fd39a;--hijau2:#1f3b37;--merah:#ff8277;--merah2:#45273a;--angka:#ffc83a;--bayang:0 10px 24px -16px rgba(0,0,0,.7)}
+*{box-sizing:border-box}
+html{background:var(--latar)}
+body{margin:0;background:var(--latar);color:var(--teks);font-family:Nunito,"Segoe UI",system-ui,sans-serif;line-height:1.5;
+padding:16px 16px 120px}
+.app{max-width:720px;margin:auto}
+a{color:inherit}
+.judul-baloo,h1,h2{font-family:"Baloo 2",Nunito,sans-serif}
+/* ---------- kartu kuning di atas ---------- */
+.hero{position:relative;background:var(--kuning);color:var(--coklat);border-radius:28px;padding:20px 22px 18px;box-shadow:var(--bayang)}
+.hero-atas{display:flex;gap:16px;align-items:center;padding-right:58px}.hero .bebek{width:104px;flex:none}
+.salam{font-family:"Baloo 2",sans-serif;font-weight:700;color:var(--coklat2);font-size:1rem;line-height:1.2}
+.hero h1{margin:0;font-size:1.9rem;line-height:1.15;font-weight:800}
+.ringkas{font-weight:600;font-size:1.02rem}
+.tema{position:absolute;top:18px;right:18px;width:52px;height:52px;border-radius:50%;background:#fff8dd;display:grid;place-items:center;
+text-decoration:none;font-size:1.35rem;color:var(--coklat)}
+.progres{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:800}
+.jalur{position:relative;flex:1;height:16px;background:var(--air);border-radius:99px}
+.jalur .isi{position:absolute;left:0;top:0;bottom:0;background:#9ad7ff;border-radius:99px}
+.jalur .bebek-kecil{position:absolute;top:-24px;width:52px;transform:translateX(-26px)}
+.bintang{font-size:1.1rem}
+/* ---------- pilihan berbentuk pil ---------- */
+.seg{display:flex;background:var(--kartu2);border-radius:99px;padding:5px;margin-top:14px;gap:4px}
+.seg a{flex:1;text-align:center;padding:9px 6px;border-radius:99px;text-decoration:none;font-weight:800;color:var(--teks)}
+.seg a.aktif{background:var(--kuning2);color:var(--coklat)}
+.cari{display:flex;gap:10px;margin-top:12px}
+.cari input{flex:1;min-width:0}.cari select{width:190px}
+input[type=text],input[type=search],input[type=date],input[type=time],select{font:inherit;font-size:16px;color:var(--teks);background:var(--isian);
+border:1px solid var(--garis);border-radius:16px;padding:12px 16px;width:100%}
+input::placeholder{color:var(--redup)}
+input:focus,select:focus{outline:2px solid var(--kuning2);outline-offset:1px}
+[data-tema=gelap] input[type=date],[data-tema=gelap] input[type=time]{color-scheme:dark}
+button,.tombol{font:inherit;font-weight:800;border:0;border-radius:99px;padding:11px 20px;cursor:pointer;background:var(--kuning2);
+color:var(--coklat);text-decoration:none;display:inline-block;text-align:center}
+.tombol.abu,button.abu{background:var(--kartu2);color:var(--teks)}
+button.merah{background:var(--merah);color:#fff}
+/* ---------- pesan ---------- */
+.ok,.galat,.awas{border-radius:18px;padding:12px 16px;margin-top:14px;font-weight:700}
+.ok{background:var(--hijau2);color:var(--hijau)}.galat{background:var(--merah2);color:var(--merah)}
+.awas{background:var(--kartu);border:2px solid var(--oranye);font-weight:600}.awas b{color:var(--oranye)}
+/* ---------- daftar kegiatan ---------- */
+ol.daftar{list-style:none;padding:0;margin:14px 0 0}
+.tugas{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--kartu);border-radius:22px;
+padding:14px 14px 14px 12px;margin-bottom:12px;box-shadow:var(--bayang);border-left:6px solid transparent}
+.tugas.siap{border-left-color:var(--kuning2)}.tugas.telat{border-left-color:var(--merah)}.tugas.beres{opacity:.7}
+.no{width:40px;height:40px;border-radius:50%;background:var(--kartu2);display:grid;place-items:center;font-weight:800;font-family:"Baloo 2",sans-serif;font-size:1.15rem}
+.siap .no{background:var(--kuning2);color:var(--coklat)}.telat .no{background:var(--merah);color:#fff}
+.nama{font-weight:800;font-size:1.08rem}.beres .nama{text-decoration:line-through}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:.8rem;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--kartu2);color:var(--teks)}
+.chip.kuning{background:var(--kuning2);color:var(--coklat)}.chip.hijau{background:var(--hijau2);color:var(--hijau)}
+.chip.merah{background:var(--merah2);color:var(--merah)}.chip.oranye{background:rgba(255,138,76,.18);color:var(--oranye)}
+.info{font-size:.88rem;color:var(--redup);margin-top:4px}
+.aksi{display:flex;gap:8px}.aksi form{margin:0}
+.bulat{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;background:var(--kartu2);color:var(--teks);text-decoration:none}
+.bulat.ya{background:var(--hijau);color:#fff}
+.kosong{text-align:center;color:var(--redup);padding:30px 10px 10px;font-size:1.08rem}.kosong .bebek{width:190px;display:block;margin:0 auto 10px}
+.bawah{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:16px}.bawah form{display:flex;gap:10px;align-items:center;margin:0}
+.cek{display:inline-flex;gap:6px;align-items:center;font-weight:600;margin:4px 14px 4px 0}
+/* ---------- kartu umum ---------- */
+.kartu{background:var(--kartu);border-radius:24px;padding:18px 20px;margin-top:16px;box-shadow:var(--bayang)}
+.kartu h2{margin:0 0 8px;font-size:1.35rem;line-height:1.2}.kartu h3{margin:16px 0 6px}
+.meta{color:var(--redup);font-size:.9rem}
+label.isian{display:block;font-weight:800;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.angka{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.angka div{background:var(--kartu2);border-radius:18px;padding:12px;font-size:.88rem;font-weight:700}
+.angka b{display:block;font-family:"Baloo 2",sans-serif;font-size:2rem;line-height:1.1;color:var(--angka)}
+.rantai{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rantai span.chip{font-size:.9rem;padding:4px 12px}
+table{border-collapse:collapse;width:100%}td,th{padding:9px 8px;border-bottom:1px solid var(--garis);text-align:left}th{color:var(--redup);font-size:.85rem}
+.rumus{background:var(--kartu2);border-radius:16px;padding:12px 16px;margin-top:10px}
+.svg{overflow-x:auto;margin:4px -6px}.svg svg{display:block;max-width:100%;height:auto}
+.g-sisi{fill:none;stroke:var(--redup);stroke-width:2}.g-kritis{fill:none;stroke:var(--oranye);stroke-width:3.5}
+.g-lebih{fill:none;stroke:var(--redup);stroke-width:1.6;stroke-dasharray:6 5;opacity:.7}
+.g-simpul{fill:var(--kartu2);stroke:var(--garis);stroke-width:2}.g-siap{fill:var(--kuning2);stroke:var(--kuning2)}
+.g-beres{fill:var(--kartu);stroke:var(--garis);opacity:.6}.g-telat{stroke:var(--merah);stroke-width:3}
+.g-teks{fill:var(--teks);font-weight:800;font-size:13px;font-family:Nunito,sans-serif}.g-siap-teks{fill:var(--coklat)}
+.g-sub{fill:var(--redup);font-size:11px;font-family:Nunito,sans-serif}.g-siap-sub{fill:var(--coklat2)}
+.g-panah{fill:var(--redup)}.g-panah-k{fill:var(--oranye)}
+/* ---------- navigasi bawah ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--kartu);border-top:1px solid var(--garis);z-index:5}
+.nav .dalam{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:8px 6px 10px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;font-weight:800;font-size:.9rem;color:var(--redup)}
+.nav a.aktif{color:var(--oranye)}.nav svg{width:26px;height:26px}
+.nav a.fab{width:76px;height:76px;margin:-40px auto 0;border-radius:50%;background:var(--kuning2);color:var(--coklat);justify-content:center;
+box-shadow:0 10px 20px -8px rgba(0,0,0,.45);border:6px solid var(--latar)}
+.nav a.fab svg{width:30px;height:30px}
+@media(max-width:560px){body{padding:12px 12px 120px}.hero{padding:16px 16px 14px}.hero-atas{gap:10px;padding-right:40px}.hero .bebek{width:70px}.hero h1{font-size:1.35rem}.ringkas{font-size:.9rem}.salam{font-size:.9rem}.tema{width:44px;height:44px;top:14px;right:14px}
+.cari select{width:120px}.tugas{grid-template-columns:40px 1fr}.aksi{grid-column:1/-1;justify-content:flex-end}.grid{grid-template-columns:1fr}
+.angka{grid-template-columns:1fr 1fr}.seg a{font-size:.92rem}}
+
+button.tema{border:0;cursor:pointer;padding:0;font-family:inherit}
+.kosong-awal{padding:30px;text-align:center;color:var(--redup)}
+</style>
+</head>
+<body>
+<div class="app">
+<section class="hero" id="hero"></section>
+<div id="pesan"></div>
+<div id="isi"><div class="kosong-awal">Halaman belum aktif. Kalau tulisan ini tidak hilang, buka file ini pakai Chrome.</div></div>
+</div>
+<nav class="nav"><div class="dalam" id="nav"></div></nav>
+<script>
+"use strict";
+// =====================================================================
+// 1. MODEL: bentuk data kegiatan dan validasi isian
+// =====================================================================
+const JAM_DEFAULT = "23:59";
+const LABEL_KEPENTINGAN = {1: "biasa", 2: "penting", 3: "sangat penting"};
+const MODE = {deadline: "Deadline", skor: "Skor", kepentingan: "Penting"};
+const STATUS = {aktif: "Aktif", selesai: "Selesai", semua: "Semua"};
+const SARAN_KATEGORI = ["Kuliah", "Organisasi", "Kerja", "Pribadi", "Umum"];
+const TAB = {urutan: "Urutan", graf: "Graf", analisis: "Analisis", cara: "Cara"};
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+class KesalahanInput extends Error {}
+
+function cekNama(nama){
+  nama = String(nama ?? "").trim().split(/\s+/).join(" ");
+  if (!nama) throw new KesalahanInput("Nama kegiatan tidak boleh kosong.");
+  if (nama.length > 80) throw new KesalahanInput("Nama kegiatan maksimal 80 karakter.");
+  return nama;
+}
+function cekTanggal(teks){
+  teks = String(teks ?? "").trim().replace(/\//g, "-");
+  if (!teks) throw new KesalahanInput("Deadline wajib diisi.");
+  let m = teks.match(/^(\d{4})-(\d{2})-(\d{2})$/), y, b, h;
+  if (m) [y, b, h] = [+m[1], +m[2], +m[3]];
+  else if ((m = teks.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/))) [h, b, y] = [+m[1], +m[2], +m[3]];
+  const d = m && new Date(y, b - 1, h);
+  if (!d || d.getFullYear() !== y || d.getMonth() !== b - 1 || d.getDate() !== h)
+    throw new KesalahanInput(`Tanggal '${teks}' tidak valid. Contoh yang benar: 20-12-2026.`);
+  return `${y}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}`;
+}
+function cekJam(teks){
+  teks = String(teks ?? "").trim() || JAM_DEFAULT;
+  const m = teks.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) throw new KesalahanInput(`Jam '${teks}' tidak valid. Contoh yang benar: 23:59.`);
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+function cekKepentingan(nilai){
+  const k = Number(nilai);
+  if (![1, 2, 3].includes(k)) throw new KesalahanInput("Kepentingan harus 1, 2, atau 3.");
+  return k;
+}
+function cekKategori(teks){
+  teks = String(teks ?? "").trim().split(/\s+/).join(" ").slice(0, 30);
+  return teks ? teks[0].toUpperCase() + teks.slice(1) : "Umum";
+}
+// Skor 0-100 = 10 x bintang + mendesaknya deadline (maks. 50) + 5 x jumlah kegiatan yang menunggu (maks. 20)
+function hitungSkor(t, sisaJam, ditunggu){
+  const mendesak = sisaJam <= 0 ? 50 : 50 / (1 + sisaJam / 24);
+  return Math.round(Math.min(100, 10 * t.kepentingan + mendesak + Math.min(20, 5 * ditunggu)));
+}
+const waktuDeadline = t => new Date(`${t.deadline}T${t.jam || JAM_DEFAULT}`).getTime();
+const tanggalIndo = iso => { const [y, b, h] = iso.split("-").map(Number); return `${h} ${BULAN[b - 1]} ${y}`; };
+
+// =====================================================================
+// 2. GRAF (inti Matematika Diskrit)
+// =====================================================================
+// DFS iteratif tiga warna; mengembalikan siklus [a, b, ..., a] atau null
+function cariSiklus(adj){
+  const PUTIH = 0, ABU = 1, HITAM = 2, warna = new Map();
+  for (const [u, vs] of adj) { if (!warna.has(u)) warna.set(u, PUTIH); vs.forEach(v => { if (!warna.has(v)) warna.set(v, PUTIH); }); }
+  for (const awal of [...warna.keys()]) {
+    if (warna.get(awal) !== PUTIH) continue;
+    const jalur = [awal], tumpukan = [{list: adj.get(awal) || [], i: 0}];
+    warna.set(awal, ABU);
+    while (tumpukan.length) {
+      const atas = tumpukan[tumpukan.length - 1];
+      if (atas.i < atas.list.length) {
+        const v = atas.list[atas.i++];
+        if (warna.get(v) === ABU) return [...jalur.slice(jalur.indexOf(v)), v];
+        if (warna.get(v) === PUTIH) { warna.set(v, ABU); jalur.push(v); tumpukan.push({list: adj.get(v) || [], i: 0}); }
+      } else { warna.set(jalur.pop(), HITAM); tumpukan.pop(); }
+    }
+  }
+  return null;
+}
+function adjacency(tugas){
+  const adj = new Map(tugas.map(t => [t.id, []]));
+  tugas.forEach(t => t.prasyarat.forEach(p => { if (adj.has(p)) adj.get(p).push(t.id); }));
+  return adj;
+}
+function topologis(simpul, adj){
+  const masuk = new Map(simpul.map(u => [u, 0]));
+  simpul.forEach(u => adj.get(u).forEach(v => { if (masuk.has(v)) masuk.set(v, masuk.get(v) + 1); }));
+  const antre = simpul.filter(u => masuk.get(u) === 0), hasil = [];
+  while (antre.length) {
+    const u = antre.shift(); hasil.push(u);
+    adj.get(u).forEach(v => { if (masuk.has(v)) { masuk.set(v, masuk.get(v) - 1); if (masuk.get(v) === 0) antre.push(v); } });
+  }
+  return hasil;
+}
+function bandingKunci(a, b){ for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; }
+
+function analisis(tugas, mode = "deadline", sekarang = Date.now()){
+  if (!MODE[mode]) mode = "deadline";
+  const byid = new Map(tugas.map(t => [t.id, t])), adj = adjacency(tugas);
+  const an = {byid, mode, urutan: [], selesai: [], siap: new Set(), konflik: [], berlebih: [], kritis: [],
+              level: new Map(), masuk: new Map(), keluar: new Map(), sisi: [], sisa_jam: new Map(), skor: new Map()};
+  for (const [u, vs] of adj) vs.forEach(v => an.sisi.push([u, v]));
+  byid.forEach((_, u) => { an.masuk.set(u, 0); an.keluar.set(u, adj.get(u).length); });
+  an.sisi.forEach(([, v]) => an.masuk.set(v, an.masuk.get(v) + 1));
+
+  const aktif = tugas.filter(t => !t.selesai).map(t => t.id), setAktif = new Set(aktif);
+  an.selesai = tugas.filter(t => t.selesai).map(t => t.id);
+  aktif.forEach(u => {
+    if (byid.get(u).prasyarat.every(p => !byid.has(p) || byid.get(p).selesai)) an.siap.add(u);
+    an.sisa_jam.set(u, (waktuDeadline(byid.get(u)) - sekarang) / 3600000);
+    an.skor.set(u, hitungSkor(byid.get(u), an.sisa_jam.get(u), adj.get(u).filter(v => setAktif.has(v)).length));
+  });
+
+  // Pengurutan topologis berprioritas (Kahn): di antara yang siap, ambil kunci terkecil
+  const kunci = u => { const t = byid.get(u);
+    return mode === "kepentingan" ? [-t.kepentingan, waktuDeadline(t), u]
+      : mode === "skor" ? [-an.skor.get(u), waktuDeadline(t), u] : [waktuDeadline(t), -t.kepentingan, u]; };
+  const masuk = new Map(aktif.map(u => [u, 0]));
+  an.sisi.forEach(([u, v]) => { if (setAktif.has(u) && setAktif.has(v)) masuk.set(v, masuk.get(v) + 1); });
+  let siap = aktif.filter(u => masuk.get(u) === 0);
+  while (siap.length) {
+    siap.sort((a, b) => bandingKunci(kunci(a), kunci(b)));
+    const u = siap.shift(); an.urutan.push(u);
+    adj.get(u).forEach(v => { if (masuk.has(v)) { masuk.set(v, masuk.get(v) - 1); if (masuk.get(v) === 0) siap.push(v); } });
+  }
+
+  // Konflik deadline: prasyarat yang deadline-nya lebih lambat dari kegiatan yang menunggunya
+  an.konflik = an.sisi.filter(([u, v]) => setAktif.has(u) && setAktif.has(v) && waktuDeadline(byid.get(u)) > waktuDeadline(byid.get(v)))
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+  // Reduksi transitif: sisi u -> v berlebih bila v tetap tercapai lewat jalur lain
+  an.sisi.forEach(([u, v]) => {
+    const tumpukan = adj.get(u).filter(w => w !== v), dilihat = new Set(tumpukan);
+    while (tumpukan.length) {
+      const w = tumpukan.pop();
+      if (w === v) { an.berlebih.push([u, v]); break; }
+      adj.get(w).forEach(x => { if (!dilihat.has(x)) { dilihat.add(x); tumpukan.push(x); } });
+    }
+  });
+  an.berlebih.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+  // Level (untuk gambar) dan lintasan kritis (rantai prasyarat terpanjang di antara kegiatan aktif)
+  topologis([...byid.keys()], adj).forEach(u => {
+    an.level.set(u, 1 + Math.max(-1, ...byid.get(u).prasyarat.filter(p => an.level.has(p)).map(p => an.level.get(p))));
+  });
+  const panjang = new Map(), asal = new Map();
+  topologis(aktif, adj).forEach(u => {
+    if (!panjang.has(u)) panjang.set(u, 1);
+    adj.get(u).forEach(v => { if (setAktif.has(v) && panjang.get(u) + 1 > (panjang.get(v) || 1)) { panjang.set(v, panjang.get(u) + 1); asal.set(v, u); } });
+  });
+  if (panjang.size) {
+    let ujung = null;
+    panjang.forEach((p, u) => { if (ujung === null || p > panjang.get(ujung) || (p === panjang.get(ujung) && an.urutan.indexOf(u) < an.urutan.indexOf(ujung))) ujung = u; });
+    while (ujung !== undefined && ujung !== null) { an.kritis.push(ujung); ujung = asal.get(ujung); }
+    an.kritis.reverse();
+    if (an.kritis.length < 2) an.kritis = [];
+  }
+  return an;
+}
+
+// =====================================================================
+// 3. PENYIMPANAN (localStorage) dan 4. LAYANAN (tambah, ubah, hapus, relasi, urungkan)
+// =====================================================================
+const KUNCI = "bebek_prioritas_kegiatan";
+const dataKosong = () => ({id_berikut: 1, kegiatan: []});
+function muat(){
+  try {
+    const d = JSON.parse(localStorage.getItem(KUNCI) || "null");
+    return d && Array.isArray(d.kegiatan) ? d : dataKosong();
+  } catch (_) { return dataKosong(); }
+}
+function simpanData(d){ try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch (_) {} }
+const riwayat = [];
+const tugas = () => structuredClone(muat().kegiatan).sort((a, b) => a.id - b.id);
+
+function ubahData(fungsi){
+  const data = muat(), sebelum = structuredClone(data);
+  fungsi(data); simpanData(data);
+  riwayat.push(sebelum); if (riwayat.length > 50) riwayat.shift();
+}
+function cari(data, id){
+  const t = data.kegiatan.find(x => x.id === Number(id));
+  if (!t) throw new KesalahanInput(`Kegiatan nomor ${id} tidak ditemukan.`);
+  return t;
+}
+function cekPrasyarat(data, id, prasyarat){
+  const hasil = [];
+  prasyarat.forEach(p => {
+    p = Number(p);
+    if (!data.kegiatan.some(t => t.id === p)) throw new KesalahanInput("Prasyarat yang dipilih tidak ditemukan.");
+    if (p === id) throw new KesalahanInput("Kegiatan tidak bisa menjadi prasyarat dirinya sendiri (siklus).");
+    if (!hasil.includes(p)) hasil.push(p);
+  });
+  const uji = data.kegiatan.filter(t => t.id !== id).concat([{id, prasyarat: hasil}]);
+  const siklus = cariSiklus(adjacency(uji));
+  if (siklus) {
+    const nama = new Map(data.kegiatan.map(t => [t.id, t.nama]));
+    throw new KesalahanInput(`Ditolak karena membentuk siklus: ${siklus.map(i => nama.get(i) || "kegiatan baru").join(" → ")}. Graf prasyarat harus asiklik.`);
+  }
+  return hasil;
+}
+const layanan = {
+  tambah(nama, deadline, jam, kepentingan = 2, prasyarat = [], kategori = ""){
+    const baru = {id: null, nama: cekNama(nama), deadline: cekTanggal(deadline), jam: cekJam(jam),
+                  kepentingan: cekKepentingan(kepentingan), kategori: cekKategori(kategori), prasyarat: [], selesai: false};
+    const data = muat();
+    baru.id = data.id_berikut;
+    baru.prasyarat = cekPrasyarat(data, baru.id, prasyarat);
+    ubahData(d => { d.kegiatan.push(baru); d.id_berikut = baru.id + 1; });
+    return baru.id;
+  },
+  ubah(id, isian){
+    const data = muat(), t = cari(data, id), baru = {};
+    if (isian.nama !== undefined) baru.nama = cekNama(isian.nama);
+    if (isian.deadline !== undefined) baru.deadline = cekTanggal(isian.deadline);
+    if (isian.jam !== undefined) baru.jam = cekJam(isian.jam);
+    if (isian.kepentingan !== undefined) baru.kepentingan = cekKepentingan(isian.kepentingan);
+    if (isian.kategori !== undefined) baru.kategori = cekKategori(isian.kategori);
+    if (isian.prasyarat !== undefined) baru.prasyarat = cekPrasyarat(data, t.id, isian.prasyarat);
+    if (isian.selesai !== undefined) {
+      if (isian.selesai) {
+        const belum = t.prasyarat.map(p => cari(data, p)).filter(p => !p.selesai).map(p => p.nama);
+        if (belum.length) throw new KesalahanInput(`'${t.nama}' masih menunggu: ${belum.join(", ")}.`);
+      }
+      baru.selesai = !!isian.selesai;
+    }
+    ubahData(d => Object.assign(cari(d, id), baru));
+  },
+  hapus(id){
+    const target = cari(muat(), id).id;
+    ubahData(d => { d.kegiatan = d.kegiatan.filter(t => t.id !== target); d.kegiatan.forEach(t => t.prasyarat = t.prasyarat.filter(p => p !== target)); });
+  },
+  hapusSemua(){ ubahData(d => { d.kegiatan = []; }); },
+  tambahRelasi(dari, ke){
+    const data = muat(), a = cari(data, dari), b = cari(data, ke);
+    if (b.prasyarat.includes(a.id)) throw new KesalahanInput(`'${a.nama}' sudah menjadi prasyarat '${b.nama}'.`);
+    const pra = cekPrasyarat(data, b.id, b.prasyarat.concat([a.id]));
+    ubahData(d => { cari(d, b.id).prasyarat = pra; });
+  },
+  hapusRelasi(dari, ke){
+    const data = muat(), a = cari(data, dari), b = cari(data, ke);
+    if (!b.prasyarat.includes(a.id)) throw new KesalahanInput("Relasi itu tidak ada.");
+    ubahData(d => { const x = cari(d, b.id); x.prasyarat = x.prasyarat.filter(p => p !== a.id); });
+  },
+  urungkan(){
+    if (!riwayat.length) throw new KesalahanInput("Tidak ada perubahan yang bisa diurungkan.");
+    simpanData(riwayat.pop());
+  },
+};
+
+// =====================================================================
+// 5. PENGINGAT DEADLINE (24 jam / sudah lewat)
+// =====================================================================
+const BATAS_JAM = 24;
+function teksSisa(jam){
+  if (jam < 0) { jam = -jam; return jam < 1 ? "baru saja lewat" : jam < 48 ? `lewat ${Math.round(jam)} jam` : `lewat ${Math.round(jam / 24)} hari`; }
+  if (jam < 1) return `${Math.max(Math.round(jam * 60), 1)} menit lagi`;
+  return jam < 48 ? `${Math.round(jam)} jam lagi` : `${Math.round(jam / 24)} hari lagi`;
+}
+function mendesak(){
+  const now = Date.now();
+  return tugas().filter(t => !t.selesai).map(t => [t, (waktuDeadline(t) - now) / 3600000])
+    .filter(([, s]) => s <= BATAS_JAM).sort((a, b) => a[1] - b[1]);
+}
+
+
+// =====================================================================
+// 6. TAMPILAN (kartu kuning, tab Urutan, Graf, Analisis, Cara, form)
+// =====================================================================
+const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const BEBEK = "<svg class=\"bebek\" viewBox=\"0 0 130 104\" aria-hidden=\"true\"><ellipse cx=\"62\" cy=\"96\" rx=\"58\" ry=\"8\" fill=\"#d6efff\"/><path d=\"M18 64 L6 56 L14 70 Z\" fill=\"#f2b41e\" stroke=\"#d99a0f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><ellipse cx=\"54\" cy=\"70\" rx=\"42\" ry=\"24\" fill=\"#ffd34d\" stroke=\"#d99a0f\" stroke-width=\"3\"/><path d=\"M38 66 Q56 88 76 66 Z\" fill=\"#f5b82e\"/><ellipse cx=\"46\" cy=\"92\" rx=\"9\" ry=\"4\" fill=\"#ff8a4c\"/><ellipse cx=\"66\" cy=\"92\" rx=\"9\" ry=\"4\" fill=\"#ff8a4c\"/><circle cx=\"84\" cy=\"38\" r=\"24\" fill=\"#ffd34d\" stroke=\"#d99a0f\" stroke-width=\"3\"/><path d=\"M80 15 Q78 6 86 8\" fill=\"none\" stroke=\"#d99a0f\" stroke-width=\"3\" stroke-linecap=\"round\"/><ellipse cx=\"114\" cy=\"42\" rx=\"15\" ry=\"8\" fill=\"#ff8a4c\"/><circle cx=\"93\" cy=\"34\" r=\"5\" fill=\"#222\"/><circle cx=\"94.5\" cy=\"32.5\" r=\"1.6\" fill=\"#fff\"/><ellipse cx=\"80\" cy=\"46\" rx=\"6\" ry=\"4\" fill=\"#ffb3c1\" opacity=\".8\"/></svg>";
+const BEBEK_KECIL = "<svg class=\"\" viewBox=\"0 0 130 104\" aria-hidden=\"true\"><path d=\"M18 64 L6 56 L14 70 Z\" fill=\"#f2b41e\" stroke=\"#d99a0f\" stroke-width=\"2\" stroke-linejoin=\"round\"/><ellipse cx=\"54\" cy=\"70\" rx=\"42\" ry=\"24\" fill=\"#ffd34d\" stroke=\"#d99a0f\" stroke-width=\"3\"/><path d=\"M38 66 Q56 88 76 66 Z\" fill=\"#f5b82e\"/><ellipse cx=\"46\" cy=\"92\" rx=\"9\" ry=\"4\" fill=\"#ff8a4c\"/><ellipse cx=\"66\" cy=\"92\" rx=\"9\" ry=\"4\" fill=\"#ff8a4c\"/><circle cx=\"84\" cy=\"38\" r=\"24\" fill=\"#ffd34d\" stroke=\"#d99a0f\" stroke-width=\"3\"/><path d=\"M80 15 Q78 6 86 8\" fill=\"none\" stroke=\"#d99a0f\" stroke-width=\"3\" stroke-linecap=\"round\"/><ellipse cx=\"114\" cy=\"42\" rx=\"15\" ry=\"8\" fill=\"#ff8a4c\"/><circle cx=\"93\" cy=\"34\" r=\"5\" fill=\"#222\"/><circle cx=\"94.5\" cy=\"32.5\" r=\"1.6\" fill=\"#fff\"/><ellipse cx=\"80\" cy=\"46\" rx=\"6\" ry=\"4\" fill=\"#ffb3c1\" opacity=\".8\"/></svg>";
+const IKON = {"urutan": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg>", "graf": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"6\" r=\"2.5\"/><circle cx=\"12\" cy=\"18\" r=\"2.5\"/><path d=\"M7.5 8l3.5 7.5M16.5 8L13 15.5\"/></svg>", "tambah": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>", "analisis": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"3.5\" y=\"4\" width=\"17\" height=\"16\" rx=\"2\"/><path d=\"M8 8v8M12 8v8M16 8v8\"/></svg>", "cara": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M12 11v6\"/><circle cx=\"12\" cy=\"7.5\" r=\".6\" fill=\"currentColor\"/></svg>"};
+const tombol = (aksi, isi, kelas = "bulat", judul = "", isian = {}) =>
+  `<form data-aksi="${aksi}">${Object.entries(isian).map(([k, v]) => `<input type="hidden" name="${E(k)}" value="${E(v)}">`).join("")}<button class="${kelas}" title="${E(judul)}" aria-label="${E(judul)}">${isi}</button></form>`;
+const salam = j => j >= 4 && j < 10 ? "pagi" : j >= 10 && j < 15 ? "siang" : j >= 15 && j < 18 ? "sore" : "malam";
+
+let tema = "gelap";
+try { tema = localStorage.getItem("bebek_tema") === "terang" ? "terang" : "gelap"; } catch (_) {}
+
+function kerangka(tab, isi, ok, galat){
+  document.documentElement.dataset.tema = tema;
+  const now = new Date(), T = tugas(), aktif = T.filter(t => !t.selesai), selesai = T.length - aktif.length;
+  const persen = T.length ? selesai / T.length * 100 : 0;
+  document.getElementById("hero").innerHTML = `
+<button class="tema" id="gantiTema" title="Ganti tema" aria-label="Ganti tema">${tema === "gelap" ? "☾" : "☀"}</button>
+<div class="hero-atas">${BEBEK}<div><div class="salam">Kwek! Selamat ${salam(now.getHours())}</div>
+<h1>${HARI[now.getDay()]}, ${now.getDate()} ${BULAN_PANJANG[now.getMonth()]}</h1>
+<div class="ringkas">${aktif.length} aktif · ${mendesak().length} mendesak · ${selesai} selesai</div></div></div>
+<div class="progres"><span>${selesai}/${T.length}</span><div class="jalur"><div class="isi" style="width:${persen.toFixed(0)}%"></div>
+<div class="bebek-kecil" style="left:max(26px, ${persen.toFixed(0)}%)">${BEBEK_KECIL}</div></div><span class="bintang">★</span></div>`;
+  document.getElementById("pesan").innerHTML = (ok ? `<div class="ok">✓ ${E(ok)}</div>` : "") + (galat ? `<div class="galat">✗ ${E(galat)}</div>` : "");
+  document.getElementById("isi").innerHTML = isi;
+  document.getElementById("nav").innerHTML = ["urutan", "graf", "tambah", "analisis", "cara"].map(k => k === "tambah"
+    ? `<a class="fab" href="#form" aria-label="Tambah kegiatan">${IKON.tambah}</a>`
+    : `<a href="#${k}" class="${k === tab ? "aktif" : ""}">${IKON[k]}${TAB[k]}</a>`).join("");
+}
+
+// ---------- tab Urutan ----------
+let filter = {mode: "deadline", status: "aktif", q: "", kat: ""};
+function halamanUrutan(){
+  const T = tugas(), an = analisis(T, filter.mode), nama = new Map(T.map(t => [t.id, t.nama]));
+  const kategori = [...new Set(T.map(t => t.kategori || "Umum"))].sort();
+  const isi = [`<div class="seg">${Object.entries(MODE).map(([k, v]) => `<a href="#urutan" data-set="mode=${k}" class="${k === an.mode ? "aktif" : ""}">${v}</a>`).join("")}</div>`];
+  isi.push(`<form class="cari" data-aksi="cari"><input type="search" name="q" value="${E(filter.q)}" placeholder="Cari kegiatan..." aria-label="Cari kegiatan">
+<select name="kat" aria-label="Kategori"><option value="">Semua kategori</option>${kategori.map(k => `<option${k === filter.kat ? " selected" : ""}>${E(k)}</option>`).join("")}</select>
+<button class="abu">Cari</button></form>`);
+  isi.push(`<div class="seg">${Object.entries(STATUS).map(([k, v]) => `<a href="#urutan" data-set="status=${k}" class="${k === filter.status ? "aktif" : ""}">${v}</a>`).join("")}</div>`);
+  const d = mendesak();
+  if (d.length && filter.status !== "selesai")
+    isi.push(`<div class="awas">⏰ ${d.map(([t, s]) => `<b>${E(t.nama)}</b>: ${E(teksSisa(s))}`).join("<br>⏰ ")}</div>`);
+  const ids = filter.status === "aktif" ? an.urutan : filter.status === "selesai" ? an.selesai : an.urutan.concat(an.selesai);
+  const cocok = ids.filter(i => an.byid.get(i).nama.toLowerCase().includes(filter.q.toLowerCase()) && (!filter.kat || (an.byid.get(i).kategori || "Umum") === filter.kat));
+  if (!cocok.length) {
+    const teks = !T.length ? "Kolamnya masih sepi. Tekan tombol + untuk mulai." : (filter.q || filter.kat) ? "Tidak ada kegiatan yang cocok."
+      : filter.status === "selesai" ? "Belum ada yang selesai. Semangat!" : "Semua beres! Waktunya berenang santai. 🎉";
+    isi.push(`<div class="kosong">${BEBEK}${teks}</div>`);
+  } else isi.push(`<ol class="daftar">${cocok.map(i => kartuKegiatan(an, i, nama)).join("")}</ol>`);
+  if (an.konflik.length && filter.status !== "selesai")
+    isi.push(`<div class="awas">⚠️ <b>Konflik deadline</b>: prasyarat ini deadline-nya lebih lambat dari kegiatan yang menunggunya.<br>${an.konflik.map(([u, v]) =>
+      `• ${E(nama.get(u))} (${tanggalIndo(an.byid.get(u).deadline)}) → ${E(nama.get(v))} (${tanggalIndo(an.byid.get(v).deadline)})`).join("<br>")}</div>`);
+  const bawah = [];
+  if (riwayat.length) bawah.push(tombol("urungkan", "↶ Urungkan", "abu", "Urungkan perubahan terakhir"));
+  if (T.length) bawah.push('<form data-aksi="hapus-semua"><label class="cek"><input type="checkbox" name="yakin" value="ya"> yakin</label><button class="merah">Hapus semua</button></form>');
+  if (bawah.length) isi.push(`<div class="bawah">${bawah.join("")}</div>`);
+  return isi.join("");
+}
+function kartuKegiatan(an, i, nama){
+  const t = an.byid.get(i), kat = E(t.kategori || "Umum");
+  let kelas, nomor, chips, info, aksi;
+  if (t.selesai) {
+    kelas = "beres"; nomor = "✓";
+    chips = `<span class="chip">${kat}</span><span class="chip">${"★".repeat(t.kepentingan)}</span>`;
+    info = `${tanggalIndo(t.deadline)}, ${E(t.jam)} · selesai`;
+    aksi = tombol("selesai", "↶", "bulat", "Batalkan selesai", {id: i, nilai: 0}) + tombol("hapus", "🗑", "bulat", "Hapus", {id: i});
+  } else {
+    const sisa = an.sisa_jam.get(i), telat = sisa < 0, siap = an.siap.has(i);
+    kelas = telat ? "telat" : siap ? "siap" : "tunggu"; nomor = an.urutan.indexOf(i) + 1;
+    const warna = telat ? "merah" : sisa <= BATAS_JAM ? "oranye" : "";
+    chips = `<span class="chip">${kat}</span><span class="chip" title="${LABEL_KEPENTINGAN[t.kepentingan]}">${"★".repeat(t.kepentingan)}</span><span class="chip ${warna}">${E(teksSisa(sisa))}</span>`;
+    if (an.mode === "skor") chips += `<span class="chip kuning">skor ${an.skor.get(i)}</span>`;
+    const menunggu = t.prasyarat.filter(p => nama.has(p) && !an.byid.get(p).selesai).map(p => nama.get(p));
+    info = `${tanggalIndo(t.deadline)}, ${E(t.jam)} · ${E(siap ? "siap dikerjakan" : "menunggu " + menunggu.join(", "))}`;
+    aksi = (siap ? tombol("selesai", "✓", "bulat ya", "Tandai selesai", {id: i, nilai: 1}) : "")
+      + `<a class="bulat" href="#form/${i}" title="Ubah" aria-label="Ubah">✎</a>` + tombol("hapus", "🗑", "bulat", "Hapus", {id: i});
+  }
+  return `<li class="tugas ${kelas}"><div class="no">${nomor}</div><div><div class="nama">${E(t.nama)}</div><div class="chips">${chips}</div><div class="info">${info}</div></div><div class="aksi">${aksi}</div></li>`;
+}
+
+// ---------- tab Graf ----------
+function gambarSvg(an){
+  if (!an.byid.size) return `<div class="kosong">${BEBEK}Graf muncul setelah ada kegiatan.</div>`;
+  const kolom = new Map();
+  [...an.byid.keys()].sort((a, b) => a - b).forEach(i => { const lv = an.level.get(i) || 0; if (!kolom.has(lv)) kolom.set(lv, []); kolom.get(lv).push(i); });
+  kolom.forEach(v => v.sort((a, b) => an.byid.get(a).deadline.localeCompare(an.byid.get(b).deadline) || a - b));
+  const lebar = 160, tinggi = 54, jx = 210, jy = 76, levels = [...kolom.keys()].sort((a, b) => a - b);
+  const maks = Math.max(...[...kolom.values()].map(v => v.length));
+  const W = 20 + levels.length * jx - (jx - lebar) + 20, H = 24 + maks * jy, pos = new Map();
+  levels.forEach((lv, c) => { const g = (maks - kolom.get(lv).length) * jy / 2; kolom.get(lv).forEach((i, r) => pos.set(i, [20 + c * jx, 14 + g + r * jy])); });
+  const kritis = new Set(an.kritis.slice(1).map((v, k) => an.kritis[k] + ">" + v)), berlebih = new Set(an.berlebih.map(([u, v]) => u + ">" + v));
+  const sebar = idx => { const titik = new Map(), grup = new Map();
+    an.sisi.forEach(s => { if (!grup.has(s[idx])) grup.set(s[idx], []); grup.get(s[idx]).push(s); });
+    grup.forEach(g => { g.sort((a, b) => pos.get(a[1 - idx])[1] - pos.get(b[1 - idx])[1]); g.forEach((s, n) => titik.set(s[0] + ">" + s[1], tinggi * (n + 1) / (g.length + 1))); });
+    return titik; };
+  const yk = sebar(0), ym = sebar(1);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Graf prasyarat kegiatan"><defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="g-panah" d="M0 0L10 5L0 10z"/></marker><marker id="pk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="g-panah-k" d="M0 0L10 5L0 10z"/></marker></defs>`;
+  an.sisi.forEach(([u, v]) => {
+    const k = u + ">" + v, [a, b] = pos.get(u), [c, d] = pos.get(v), x1 = a + lebar, y1 = b + yk.get(k), x2 = c - 2, y2 = d + ym.get(k);
+    const [kelas, panah] = kritis.has(k) ? ["g-kritis", "pk"] : berlebih.has(k) ? ["g-lebih", "p"] : ["g-sisi", "p"];
+    s += `<path class="${kelas}" d="M${x1} ${y1} C${x1 + 40} ${y1} ${x2 - 40} ${y2} ${x2} ${y2}" marker-end="url(#${panah})"/>`;
+  });
+  pos.forEach(([x, y], i) => {
+    const t = an.byid.get(i), siap = an.siap.has(i);
+    let kelas = "g-simpul" + (t.selesai ? " g-beres" : siap ? " g-siap" : "");
+    if (!t.selesai && an.sisa_jam.get(i) < 0) kelas += " g-telat";
+    const label = t.nama.length <= 20 ? t.nama : t.nama.slice(0, 19) + "…";
+    const sub = t.selesai ? "selesai" : `#${an.urutan.indexOf(i) + 1} · ${tanggalIndo(t.deadline)}`;
+    s += `<rect class="${kelas}" x="${x}" y="${y}" width="${lebar}" height="${tinggi}" rx="16"/><text class="g-teks${siap ? " g-siap-teks" : ""}" x="${x + lebar / 2}" y="${y + 22}" text-anchor="middle">${E(label)}</text><text class="g-sub${siap ? " g-siap-sub" : ""}" x="${x + lebar / 2}" y="${y + 40}" text-anchor="middle">${E(sub)}</text>`;
+  });
+  return s + "</svg>";
+}
+function halamanGraf(){
+  const T = tugas(), an = analisis(T), nama = new Map(T.map(t => [t.id, t.nama]));
+  const opsi = T.map(t => `<option value="${t.id}">${E(t.nama)}</option>`).join("");
+  const berlebih = new Set(an.berlebih.map(([u, v]) => u + ">" + v)), konflik = new Set(an.konflik.map(([u, v]) => u + ">" + v));
+  let isi = `<div class="kartu"><h2>Graf prasyarat</h2><div class="svg">${gambarSvg(an)}</div>
+<p class="meta">Kuning = siap dikerjakan · garis oranye tebal = lintasan kritis · garis putus-putus = sisi berlebih (transitif) · tepi merah = terlambat</p></div>
+<div class="kartu"><h2>Tambah relasi</h2><form data-aksi="relasi-tambah"><div class="grid">
+<div><label class="isian" for="a">Harus selesai dulu</label><select id="a" name="a">${opsi}</select></div>
+<div><label class="isian" for="b">sebelum</label><select id="b" name="b">${opsi}</select></div></div>
+<div class="bawah" style="justify-content:flex-start"><button>Tambah relasi</button></div></form>`;
+  if (an.sisi.length) {
+    isi += "<h3>Daftar relasi (sisi)</h3><table>";
+    [...an.sisi].sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([u, v]) => {
+      const k = u + ">" + v, catatan = berlebih.has(k) ? '<span class="chip">berlebih</span>' : konflik.has(k) ? '<span class="chip merah">konflik</span>' : "";
+      isi += `<tr><td>${E(nama.get(u))} → ${E(nama.get(v))} ${catatan}</td><td style="width:56px">${tombol("relasi-hapus", "🗑", "bulat", "Hapus relasi", {a: u, b: v})}</td></tr>`;
+    });
+    isi += "</table>";
+  } else isi += '<p class="meta">Belum ada relasi.</p>';
+  return isi + "</div>";
+}
+
+// ---------- tab Analisis ----------
+function halamanAnalisis(){
+  const T = tugas(), an = analisis(T), nama = new Map(T.map(t => [t.id, t.nama]));
+  const sumber = [...an.byid.keys()].filter(i => an.masuk.get(i) === 0);
+  let isi = `<div class="kartu"><h2>Ringkasan graf</h2><div class="angka"><div><b>${an.byid.size}</b>simpul</div><div><b>${an.sisi.length}</b>sisi</div><div><b>${sumber.length}</b>sumber</div><div><b>${an.siap.size}</b>siap</div></div><h3>Lintasan kritis</h3>`;
+  isi += an.kritis.length ? `<div class="rantai">${an.kritis.map(i => `<span class="chip kuning">${E(nama.get(i))}</span>`).join(" <span>→</span> ")}</div><p class="meta">Rantai prasyarat terpanjang (${an.kritis.length} kegiatan). Kalau satu molor, semua sesudahnya ikut molor.</p>`
+    : '<p class="meta">Belum ada rantai prasyarat.</p>';
+  isi += "<h3>Konflik deadline</h3>" + (an.konflik.map(([u, v]) => `• ${E(nama.get(u))} → ${E(nama.get(v))}: prasyarat deadline-nya ${tanggalIndo(an.byid.get(u).deadline)}, padahal ${E(nama.get(v))} deadline-nya ${tanggalIndo(an.byid.get(v).deadline)}`).join("<br>")
+    || '<p class="meta">Tidak ada. Semua prasyarat deadline-nya lebih awal. 👍</p>');
+  isi += "<h3>Sisi berlebih (reduksi transitif)</h3>" + (an.berlebih.map(([u, v]) => `• ${E(nama.get(u))} → ${E(nama.get(v))} (sudah tercapai lewat jalur lain)`).join("<br>")
+    || '<p class="meta">Tidak ada sisi berlebih.</p>') + "</div>";
+  if (T.length) {
+    isi += '<div class="kartu"><h2>Derajat tiap simpul</h2><table><tr><th>Kegiatan</th><th>Masuk</th><th>Keluar</th><th>Level</th></tr>';
+    [...an.byid.keys()].sort((a, b) => (an.level.get(a) || 0) - (an.level.get(b) || 0) || a - b).forEach(i => {
+      isi += `<tr><td>${E(nama.get(i))}</td><td>${an.masuk.get(i)}</td><td>${an.keluar.get(i)}</td><td>${an.level.get(i) || 0}</td></tr>`; });
+    isi += `</table><p class="meta">Derajat masuk = jumlah prasyarat, derajat keluar = jumlah kegiatan yang menunggu. Total derajat masuk = total derajat keluar = jumlah sisi = ${an.sisi.length}.</p></div>`;
+  }
+  return isi;
+}
+
+// ---------- tab Cara ----------
+const halamanCara = () => "<div class=\"kartu\"><h2>Cara pakai</h2><ol>\n<li>Tekan tombol <b>+</b> di bawah, isi nama, deadline, jam, kategori, dan tingkat kepentingan.</li>\n<li>Kalau kegiatan itu baru bisa dikerjakan setelah kegiatan lain, centang kegiatan tersebut di bagian <b>Prasyarat</b>\n(atau tambahkan lewat tab <b>Graf</b>).</li>\n<li>Buka <b>Urutan</b> dan kerjakan dari nomor 1. Pilih prioritas <b>Deadline</b>, <b>Skor</b>, atau <b>Penting</b>.</li>\n<li>Tekan <b>\u2713</b> kalau sudah selesai. Salah tekan? Pakai <b>\u21b6 Urungkan</b>.</li>\n<li>Kegiatan yang deadline-nya tinggal 24 jam atau sudah lewat dihitung <b>mendesak</b> dan diingatkan.</li></ol>\n<div class=\"rumus\"><b>Skor</b> (0-100) = 10 \u00d7 bintang + mendesaknya deadline (maks. 50) + 5 \u00d7 jumlah kegiatan yang menunggu (maks. 20)</div></div>\n<div class=\"kartu\"><h2>Matematika diskritnya</h2>\n<p><b>Graf berarah:</b> setiap kegiatan adalah <b>simpul</b>, prasyarat adalah <b>sisi berarah</b> u \u2192 v (\"u harus selesai sebelum v\").</p>\n<p><b>Asiklik (DAG):</b> prasyarat tidak boleh melingkar. Setiap relasi baru diperiksa dengan <b>DFS</b>; kalau ada siklus, ditolak.</p>\n<p><b>Pengurutan topologis (algoritma Kahn):</b> ambil kegiatan yang derajat masuknya 0, kerjakan, lalu kurangi derajat masuk\npenerusnya. Di antara yang siap, dipilih sesuai prioritas.</p>\n<p><b>Konflik deadline:</b> sisi u \u2192 v dengan deadline u lebih lambat dari v.</p>\n<p><b>Reduksi transitif:</b> sisi u \u2192 v berlebih kalau v tetap tercapai dari u lewat jalur lain.</p>\n<p><b>Lintasan kritis:</b> lintasan terpanjang di DAG (rantai prasyarat paling panjang).</p></div>\n<div class=\"kartu\"><h2>Penyimpanan</h2><p class=\"meta\">Versi HTML ini menyimpan data di browser yang sedang dipakai. Data di HP dan di laptop terpisah, dan riwayat Urungkan hilang kalau halaman dimuat ulang.</p></div>";
+
+// ---------- form tambah / ubah ----------
+function halamanForm(id, isian){
+  const T = tugas(), t = id ? T.find(x => x.id === id) : null;
+  isian = isian || (t ? {nama: t.nama, deadline: t.deadline, jam: t.jam, kepentingan: String(t.kepentingan), kategori: t.kategori || "Umum", prasyarat: t.prasyarat.map(String)} : {});
+  const cek = T.filter(x => !t || x.id !== t.id).map(x => `<label class="cek"><input type="checkbox" name="prasyarat" value="${x.id}"${(isian.prasyarat || []).includes(String(x.id)) ? " checked" : ""}> ${E(x.nama)}</label>`).join("");
+  const kp = isian.kepentingan || "2";
+  const opsi = Object.entries(LABEL_KEPENTINGAN).map(([k, v]) => `<option value="${k}"${k === kp ? " selected" : ""}>${"★".repeat(+k)} ${v}</option>`).join("");
+  const saran = [...new Set(SARAN_KATEGORI.concat(T.map(x => x.kategori || "Umum")))].sort();
+  return `<form class="kartu" data-aksi="simpan"><input type="hidden" name="id" value="${t ? t.id : ""}">
+<h2>${t ? "Ubah kegiatan" : "Kegiatan baru"}</h2>
+<label class="isian" for="nama">Nama kegiatan</label><input type="text" id="nama" name="nama" maxlength="80" value="${E(isian.nama || "")}" placeholder="contoh: Laporan basis data">
+<div class="grid"><div><label class="isian" for="deadline">Deadline</label><input type="date" id="deadline" name="deadline" value="${E(isian.deadline || "")}"></div>
+<div><label class="isian" for="jam">Jam</label><input type="time" id="jam" name="jam" value="${E(isian.jam || "23:59")}"></div>
+<div><label class="isian" for="kategori">Kategori</label><input type="text" id="kategori" name="kategori" list="saran" maxlength="30" value="${E(isian.kategori || "Umum")}"><datalist id="saran">${saran.map(k => `<option value="${E(k)}">`).join("")}</datalist></div>
+<div><label class="isian" for="kepentingan">Kepentingan</label><select id="kepentingan" name="kepentingan">${opsi}</select></div></div>
+<label class="isian">Prasyarat (harus selesai sebelum kegiatan ini)</label><div>${cek || '<span class="meta">Belum ada kegiatan lain.</span>'}</div>
+<div class="bawah" style="justify-content:flex-start"><button>Simpan</button><a class="tombol abu" href="#urutan">Batal</a></div></form>`;
+}
+
+// =====================================================================
+// 7. NAVIGASI DAN AKSI
+// =====================================================================
+let pesan = null;
+function tampilkan(galat, isianForm){
+  const [tab, arg] = (location.hash.slice(1) || "urutan").split("/");
+  const ok = pesan; pesan = null;
+  if (tab === "form") return kerangka("form", halamanForm(arg ? Number(arg) : null, isianForm), ok, galat);
+  const t = TAB[tab] ? tab : "urutan";
+  kerangka(t, t === "urutan" ? halamanUrutan() : t === "graf" ? halamanGraf() : t === "analisis" ? halamanAnalisis() : halamanCara(), ok, galat);
+}
+function pindah(hash, teks){
+  pesan = teks;
+  if (location.hash === hash || (!location.hash && hash === "#urutan")) { tampilkan(); window.scrollTo(0, 0); } else location.hash = hash;
+}
+
+document.addEventListener("click", ev => {
+  if (ev.target.closest("#gantiTema")) {
+    tema = tema === "gelap" ? "terang" : "gelap";
+    try { localStorage.setItem("bebek_tema", tema); } catch (_) {}
+    return tampilkan();
+  }
+  const a = ev.target.closest("a[data-set]");
+  if (a) { ev.preventDefault(); const [k, v] = a.dataset.set.split("="); filter[k] = v; tampilkan(); }
+});
+
+document.addEventListener("submit", ev => {
+  const f = ev.target.closest("form[data-aksi]"); if (!f) return;
+  ev.preventDefault();
+  const fd = new FormData(f), v = k => fd.get(k) ?? "";
+  try {
+    switch (f.dataset.aksi) {
+      case "cari": filter.q = v("q").slice(0, 80); filter.kat = v("kat"); return tampilkan();
+      case "simpan": {
+        const isian = {nama: v("nama"), deadline: v("deadline"), jam: v("jam"), kepentingan: v("kepentingan"), kategori: v("kategori"), prasyarat: fd.getAll("prasyarat")};
+        try {
+          if (v("id")) { layanan.ubah(v("id"), isian); return pindah("#urutan", "Kegiatan diperbarui."); }
+          layanan.tambah(isian.nama, isian.deadline, isian.jam, isian.kepentingan, isian.prasyarat, isian.kategori);
+          return pindah("#urutan", "Kegiatan ditambahkan. Kwek!");
+        } catch (e) { if (e instanceof KesalahanInput) return tampilkan(e.message, isian); throw e; }
+      }
+      case "hapus": layanan.hapus(v("id")); return pindah("#urutan", "Kegiatan dihapus.");
+      case "selesai": layanan.ubah(v("id"), {selesai: v("nilai") === "1"}); return pindah("#urutan", "Status kegiatan diperbarui.");
+      case "relasi-tambah": layanan.tambahRelasi(v("a"), v("b")); return pindah("#graf", "Relasi prasyarat ditambahkan.");
+      case "relasi-hapus": layanan.hapusRelasi(v("a"), v("b")); return pindah("#graf", "Relasi prasyarat dihapus.");
+      case "urungkan": layanan.urungkan(); return pindah("#urutan", "Perubahan terakhir diurungkan.");
+      case "hapus-semua":
+        if (v("yakin") !== "ya") throw new KesalahanInput("Centang 'yakin' dulu sebelum menghapus semua kegiatan.");
+        layanan.hapusSemua(); return pindah("#urutan", "Semua kegiatan dihapus. Masih bisa diurungkan.");
+    }
+  } catch (e) {
+    if (e instanceof KesalahanInput) { tampilkan(e.message); window.scrollTo(0, 0); } else throw e;
+  }
+});
+window.addEventListener("hashchange", () => { tampilkan(); window.scrollTo(0, 0); });
+tampilkan();
+setInterval(() => { if (!document.activeElement || !document.activeElement.closest("form")) tampilkan(); }, 60000);
+
+</script>
+</body>
+</html>
